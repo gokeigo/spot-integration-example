@@ -13,6 +13,7 @@ import { selectedAppointmentAtom } from "~/atoms/appointment";
 import {
   cnplSkipCommissionPercentAtom,
   consultaCostoAtom,
+  workflowTypeAtom,
 } from "~/atoms/simulation-settings";
 import {
   Tooltip,
@@ -38,7 +39,9 @@ export const DoctorCard = ({ doctor, date, dayOffset }: DoctorCardProps) => {
   const setAppointment = useSetAtom(selectedAppointmentAtom);
   const setConsultaCosto = useSetAtom(consultaCostoAtom);
   const commissionPercent = useAtomValue(cnplSkipCommissionPercentAtom);
+  const workflowType = useAtomValue(workflowTypeAtom);
   const [showAll, setShowAll] = useState(false);
+  const isScheduling = workflowType === "scheduling";
 
   const specialty = getSpecialty(doctor.specialtySlug);
   const isWeekend = date.getDay() === 0 || date.getDay() === 6;
@@ -72,7 +75,8 @@ export const DoctorCard = ({ doctor, date, dayOffset }: DoctorCardProps) => {
     // and the widget all use the price picked here. The AAPD authorization
     // itself happens later, via the checkout checkbox.
     setConsultaCosto(doctor.price);
-    void router.push("/checkout");
+    // The scheduling flow identifies the patient by RUT before the checkout.
+    void router.push(isScheduling ? "/identificacion" : "/checkout");
   };
 
   return (
@@ -144,7 +148,15 @@ export const DoctorCard = ({ doctor, date, dayOffset }: DoctorCardProps) => {
             </div>
 
             {/* Informational only: the AAPD authorization itself is given in
-                the checkout, not here. */}
+                the checkout, not here. The scheduling flow assumes the
+                consultation is already paid, so no prices are shown. */}
+            {isScheduling ? (
+              <div className="flex w-full flex-col items-stretch sm:w-auto sm:items-end">
+                <span className="rounded-lg bg-green-50 px-3 py-1.5 text-right text-xs font-medium text-green-700">
+                  Hora ya pagada
+                </span>
+              </div>
+            ) : (
             <div className="flex w-full flex-col items-stretch sm:w-auto sm:items-end">
               <div className="rounded-xl border border-violet-200/80 bg-violet-100/50 px-3 py-2 text-right">
                 <p className="flex flex-wrap items-center justify-end gap-1 text-sm font-bold text-violet-600">
@@ -184,6 +196,7 @@ export const DoctorCard = ({ doctor, date, dayOffset }: DoctorCardProps) => {
                 </span>
               </span>
             </div>
+            )}
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">

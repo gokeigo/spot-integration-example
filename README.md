@@ -2,10 +2,11 @@
 
 Aplicación de referencia para integrar los flujos embebidos de Skip en un checkout de un prestador, clínica o plataforma aliada.
 
-Este repositorio demuestra dos casos:
+Este repositorio demuestra tres casos:
 
 1. `Spot` estándar: el paciente autoriza a Skip a registrarlo y configurar el flujo de reembolso.
 2. `CNPL / AAPD` (`Care Now, Pay Later` / `Atiéndete Ahora y Paga Después`): además del registro en Skip, se crea una orden en `SkipPay` y se inicia el flujo de financiamiento.
+3. `Spot (agendamiento)`: agendamiento de una consulta que se asume ya pagada. No se muestran precios en ningún paso: el paciente elige una hora, se identifica con su RUT (`/identificacion`), confirma sus datos junto con el checkbox de Spot en un checkout sin pago, y luego se abre el widget de registro para reembolso.
 
 El objetivo de este proyecto no es implementar toda la plataforma de Skip, sino mostrar cómo un integrador externo debe:
 

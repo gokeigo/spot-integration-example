@@ -1,3 +1,6 @@
+import { useAtomValue } from "jotai";
+import { workflowTypeAtom } from "~/atoms/simulation-settings";
+
 const STEPS = [
   {
     number: "1",
@@ -19,7 +22,21 @@ const STEPS = [
   },
 ];
 
+// The scheduling flow assumes the consultation is already paid, so step 2
+// drops every mention of payment.
+const SCHEDULING_STEP_2 = {
+  number: "2",
+  title: "Agenda tu hora",
+  description:
+    "Identifícate con tu RUT, confirma tus datos y activa el reembolso automático con Skip.",
+};
+
 export const HowItWorks = () => {
+  const workflowType = useAtomValue(workflowTypeAtom);
+  const steps =
+    workflowType === "scheduling"
+      ? STEPS.map((step) => (step.number === "2" ? SCHEDULING_STEP_2 : step))
+      : STEPS;
   return (
     <section className="border-y border-gray-100 bg-white py-14">
       <div className="mx-auto max-w-screen-xl px-4">
@@ -29,7 +46,7 @@ export const HowItWorks = () => {
           </h2>
         </div>
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
-          {STEPS.map(({ number, title, description }) => (
+          {steps.map(({ number, title, description }) => (
             <div key={number} className="flex flex-col items-center text-center">
               <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white">
                 {number}

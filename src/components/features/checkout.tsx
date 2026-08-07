@@ -1,10 +1,11 @@
 import { useState } from "react";
 import Link from "next/link";
-import { useAtom } from "jotai";
-import { CreditCard, Shield, Info } from "lucide-react";
+import { useAtom, useSetAtom } from "jotai";
+import { CalendarCheck, CreditCard, Shield, Info, Pencil } from "lucide-react";
 import { env } from "~/env";
 import ServiceSummary from "~/components/ui/service-summary";
 import { patientAtom } from "~/atoms/patient";
+import { showPatientModalAtom } from "~/atoms/simulation-settings";
 import {
   Tooltip,
   TooltipContent,
@@ -15,6 +16,131 @@ import { type GokeiIsUserSubscribedResponse } from "~/types/gokei-spot";
 import GokeiLogo from "~/assets/skip-logo-icon-purple.svg";
 import Image from "next/image";
 import { usePublicKey } from "~/hooks/use-public-key";
+
+// Scheduling flow: the consultation is already paid, so there is nothing to
+// charge here — just a confirmation of the patient's data plus the Spot
+// authorization checkbox before opening the widget on /success.
+const SchedulingConfirmation = () => {
+  const [patient, setPatient] = useAtom(patientAtom);
+  const setShowPatientModal = useSetAtom(showPatientModalAtom);
+  const [isChecked, setIsChecked] = useState(false);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+
+  const handleCheckboxChange = () => {
+    const newCheckedState = !isChecked;
+    setIsChecked(newCheckedState);
+    setPatient((prev) => ({ ...prev, wantsReimbursement: newCheckedState }));
+  };
+
+  const patientRows = [
+    { label: "Nombre", value: patient.name },
+    { label: "RUT", value: patient.rut },
+    { label: "Correo electrónico", value: patient.email },
+    { label: "Teléfono", value: patient.phone_number },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      <ServiceSummary />
+      <div className="rounded-xl bg-white p-6 shadow-sm">
+        <div className="mb-6 flex items-start justify-between">
+          <h2 className="text-xl font-semibold text-gray-800">
+            Confirma tus datos
+          </h2>
+          <button
+            onClick={() => setShowPatientModal(true)}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            Editar
+          </button>
+        </div>
+        <div className="mb-6 space-y-1">
+          {patientRows.map(({ label, value }) => (
+            <div
+              key={label}
+              className="flex justify-between border-b border-gray-100 py-3"
+            >
+              <span className="text-gray-600">{label}</span>
+              <span className="font-medium text-gray-900">{value}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="mb-6">
+          <label
+            htmlFor="insurance-checkbox"
+            className="mb-4 flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200 p-4 transition hover:bg-gray-50 has-[:checked]:border-purple-500 has-[:checked]:bg-purple-50"
+          >
+            <input
+              type="checkbox"
+              id="insurance-checkbox"
+              checked={isChecked}
+              onChange={handleCheckboxChange}
+              className="mt-6 h-4 w-4 flex-shrink-0 cursor-pointer accent-purple-600"
+            />
+            <div className="flex flex-col gap-1.5">
+              <Image
+                src={GokeiLogo as string}
+                alt="Skip Logo"
+                width={80}
+                height={80}
+                unoptimized
+              />
+              <span className="flex items-center gap-1 text-sm text-gray-600">
+                Reembolsar automáticamente en mi isapre y seguro(s)
+                <TooltipProvider delayDuration={100}>
+                  <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={() => setTooltipOpen(!tooltipOpen)}
+                        className="text-gray-400 hover:text-gray-600"
+                      >
+                        <Info className="h-4 w-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <div className="max-w-sm">
+                        <p className="text-sm">
+                          Acepto el servicio de reembolsos de Skip, quienes me
+                          informarán por email o WhatsApp el status de mi
+                          reembolso.
+                        </p>
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </span>
+            </div>
+          </label>
+          <p className="-mt-2 mb-4 px-1 text-xs text-gray-500">
+            Al activar este servicio aceptas los{" "}
+            <Link
+              href="https://www.getskip.ai/terminos-y-condiciones"
+              target="_blank"
+              className="font-medium text-purple-700 underline hover:text-purple-900"
+            >
+              Términos y Condiciones
+            </Link>{" "}
+            del servicio de Skip.
+          </p>
+        </div>
+
+        <Link
+          href="/success"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-4 font-medium text-white transition-colors hover:bg-blue-700"
+        >
+          <CalendarCheck className="h-5 w-5" />
+          Confirmar agendamiento
+        </Link>
+        <p className="mt-4 text-center text-sm text-gray-500">
+          Al continuar, usted acepta nuestros Términos de Servicio y Política de
+          Privacidad
+        </p>
+      </div>
+    </div>
+  );
+};
 
 export const Checkout = () => {
   const [patient, setPatient] = useAtom(patientAtom);
@@ -30,6 +156,7 @@ export const Checkout = () => {
   const basePrice = consultaCosto;
   const platformFee = 5000;
   const isCnpl = workflowType === "cnpl";
+  const isScheduling = workflowType === "scheduling";
 
   const cnplCommission = Math.round(basePrice * cnplSkipCommissionPercent / 100);
   // The commission is prorated into the charges: 30% with the first
@@ -78,6 +205,8 @@ export const Checkout = () => {
   const formatPrice = (price: number) => {
     return `$${price.toLocaleString("es-CL")}`;
   };
+
+  if (isScheduling) return <SchedulingConfirmation />;
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
