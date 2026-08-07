@@ -1,4 +1,6 @@
+import { useAtomValue } from "jotai";
 import { SPECIALTIES, formatCLP } from "~/lib/appointments-data";
+import { workflowTypeAtom } from "~/atoms/simulation-settings";
 
 interface SpecialtiesGridProps {
   selected: string | null;
@@ -9,6 +11,8 @@ export const SpecialtiesGrid = ({
   selected,
   onSelect,
 }: SpecialtiesGridProps) => {
+  const workflowType = useAtomValue(workflowTypeAtom);
+  const isScheduling = workflowType === "scheduling";
   return (
     <section id="especialidades" className="mx-auto max-w-screen-xl px-4 py-12">
       <div className="mb-8 text-center">
@@ -45,9 +49,11 @@ export const SpecialtiesGrid = ({
                 <span className="block text-sm font-semibold text-gray-900">
                   {label}
                 </span>
-                <span className="block text-xs text-gray-500">
-                  desde {formatCLP(priceFrom)}
-                </span>
+                {!isScheduling && (
+                  <span className="block text-xs text-gray-500">
+                    desde {formatCLP(priceFrom)}
+                  </span>
+                )}
               </span>
             </button>
           );
