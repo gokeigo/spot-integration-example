@@ -49,10 +49,15 @@ export function generateNotRegisteredPatient() {
   const suffix = Math.floor(Math.random() * 90000) + 10000;
   const email = `${emailBase}${suffix}@gokeigo.com`;
 
+  // Chilean mobile format: +56 9 XXXX XXXX.
+  const phonePart1 = Math.floor(Math.random() * 9000) + 1000;
+  const phonePart2 = Math.floor(Math.random() * 9000) + 1000;
+  const phone_number = `+56 9 ${phonePart1} ${phonePart2}`;
+
   return {
     name,
     rut,
     email,
-    phone_number: "+56 9 1234 5678",
+    phone_number,
   };
 }
