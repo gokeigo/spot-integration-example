@@ -67,7 +67,7 @@ export function PublicKeyModal() {
   const [patientPreset, setPatientPreset] = useAtom(patientPresetAtom);
 
   const [draftWorkflowType, setDraftWorkflowType] = useState<
-    "standard" | "cnpl"
+    "standard" | "cnpl" | "scheduling"
   >(workflowType);
   const [showSecret, setShowSecret] = useState(false);
   const [draftKey, setDraftKey] = useState(publicKey ?? "");
@@ -226,6 +226,24 @@ export function PublicKeyModal() {
                   <span className="text-xs text-gray-400">
                     El paciente paga 30% de la boleta y el resto con el
                     reembolso
+                  </span>
+                </div>
+              </label>
+              <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-gray-200 px-3 py-2.5 transition hover:bg-gray-50 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50">
+                <input
+                  type="radio"
+                  name="workflow-type"
+                  checked={draftWorkflowType === "scheduling"}
+                  onChange={() => setDraftWorkflowType("scheduling")}
+                  className="accent-blue-600"
+                />
+                <div className="flex flex-col">
+                  <span className="text-sm text-gray-700">
+                    Spot (agendamiento)
+                  </span>
+                  <span className="text-xs text-gray-400">
+                    Agendamiento de hora ya pagada: sin precios, solo registro
+                    para reembolso
                   </span>
                 </div>
               </label>
@@ -434,8 +452,9 @@ export function PublicKeyModal() {
             </div>
           </section>
 
-          {/* 6. Reimbursement mode (Spot only) */}
-          {!isCnpl && (
+          {/* 6. Reimbursement mode (standard Spot only: the scheduling flow
+              shows no prices, so the fee never applies) */}
+          {draftWorkflowType === "standard" && (
             <>
               <div className="border-t border-gray-100" />
 
